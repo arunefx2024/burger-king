@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Burger Dash | Full Dynamic Shop</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        /* --- CSS STYLES --- */
+        :root {
+            --primary: #ff9f1c; /* Burger Orange */
+            --dark: #0d1b2a;
+            --light: #ffffff;
+            --gray: #f8f9fa;
+            --success: #2ecc71;
+            --danger: #e74c3c;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; }
+
+        body { background: var(--gray); color: var(--dark); overflow-x: hidden; }
+
+        /* Login Overlay */
+        #login-screen {
+            position: fixed; inset: 0; background: var(--dark);
+            display: flex; justify-content: center; align-items: center; z-index: 5000;
+        }
+        .login-card {
+            background: white; padding: 40px; border-radius: 20px; width: 380px; 
+            text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+        .login-card h1 { font-family: 'Bebas Neue', cursive; font-size: 3rem; color: var(--primary); }
+        .login-card input {
+            width: 100%; padding: 15px; margin: 10px 0; border: 2px solid #eee; border-radius: 10px; font-size: 1rem;
+        }
+
+        /* Header */
+        header {
+            background: var(--dark); color: white; padding: 15px 5%;
+            display: flex; justify-content: space-between; align-items: center;
+            position: sticky; top: 0; z-index: 1000; box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+        }
+        .logo { font-family: 'Bebas Neue', cursive; font-size: 2.2rem; color: var(--primary); letter-spacing: 2px; }
+        
+        .cart-btn {
+            background: var(--primary); color: white; padding: 10px 20px; border-radius: 50px;
+            cursor: pointer; font-weight: bold; position: relative;
+        }
+
+        /* Menu Grid */
+        .container { max-width: 1200px; margin: 40px auto; padding: 0 20px; }
+        .section-title { text-align: center; margin-bottom: 40px; font-size: 2.5rem; font-family: 'Bebas Neue'; }
+
+        .menu-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 30px;
+        }
+
+        .burger-card {
+            background: white; border-radius: 20px; overflow: hidden;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.05); transition: 0.3s;
+            border: 1px solid #efefef;
+        }
+        .burger-card:hover { transform: translateY(-10px); }
+        .burger-card img { width: 100%; height: 250px; object-fit: cover; }
+        
+        .card-details { padding: 20px; text-align: center; }
+        .price-label { 
+            display: block; font-size: 1.8rem; font-weight: 700; 
+            color: var(--dark); margin: 10px 0; 
+        }
+
+        /* Buttons */
+        .btn {
+            width: 100%; padding: 12px; border: none; border-radius: 10px;
+            font-weight: bold; cursor: pointer; transition: 0.3s; font-size: 1rem;
+        }
+        .btn-add { background: var(--dark); color: white; }
+        .btn-add:hover { background: var(--primary); }
+        .btn-confirm { background: var(--success); color: white; margin-top: 20px; }
+
+        /* Sidebar Cart */
+        #cart-sidebar {
+            position: fixed; top: 0; right: -450px; width: 400px; height: 100%;
+            background: white; z-index: 2000; padding: 30px; transition: 0.5s;
+            box-shadow: -10px 0 30px rgba(0,0,0,0.1);
+            display: flex; flex-direction: column;
+        }
+        #cart-sidebar.open { right: 0; }
+        .cart-items-container { flex: 1; overflow-y: auto; margin: 20px 0; }
+        .cart-item {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 15px 0; border-bottom: 1px solid #eee;
+        }
+        .remove-link { color: var(--danger); cursor: pointer; font-size: 0.8rem; }
+
+        /* Order Confirmation Modal */
+        #order-modal {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.85);
+            display: none; justify-content: center; align-items: center; z-index: 6000;
+        }
+        .modal-content {
+            background: white; padding: 50px; border-radius: 25px; text-align: center;
+            max-width: 500px; animation: bounceIn 0.6s ease;
+        }
+        @keyframes bounceIn {
+            0% { transform: scale(0.3); opacity: 0; }
+            70% { transform: scale(1.05); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        /* Responsive */
+        @media (max-width: 500px) {
+            #cart-sidebar { width: 100%; right: -100%; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="login-screen">
+        <div class="login-card">
+            <h1>BURGER DASH</h1>
+            <p style="margin-bottom: 20px; color: #666;">Enter your details to order</p>
+            <input type="text" id="name-input" placeholder="Your Full Name">
+            <input type="tel" id="phone-input" placeholder="Phone Number">
+            <button class="btn btn-add" style="background: var(--primary);" onclick="startApp()">Enter Store</button>
+        </div>
+    </div>
+
+    <div id="shop-content" style="display: none;">
+        <header>
+            <div class="logo">BURGER DASH</div>
+            <div class="cart-btn" onclick="toggleCart()">
+                🛒 Cart (<span id="count-badge">0</span>)
+            </div>
+        </header>
+
+        <div class="container">
+            <h2 class="section-title">Fresh From The Grill</h2>
+            <div class="menu-grid" id="menu-container">
+                </div>
+        </div>
+
+        <div id="cart-sidebar">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <h2 style="font-family: 'Bebas Neue'; font-size: 2rem;">Your Basket</h2>
+                <span style="cursor: pointer; font-size: 2rem;" onclick="toggleCart()">&times;</span>
+            </div>
+            <div class="cart-items-container" id="cart-list">
+                <p style="color: #999;">Your cart is currently empty.</p>
+            </div>
+            <div class="cart-summary">
+                <h2 style="display: flex; justify-content: space-between;">
+                    Total: <span id="total-price">$0.00</span>
+                </h2>
+                <button class="btn btn-confirm" onclick="checkout()">Confirm Order</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="order-modal">
+        <div class="modal-content">
+            <div style="font-size: 5rem; color: var(--success);">✓</div>
+            <h1 id="conf-name" style="font-family: 'Bebas Neue'; font-size: 2.5rem;">Order Confirmed!</h1>
+            <p id="conf-details" style="margin: 20px 0; line-height: 1.6; color: #444;"></p>
+            <button class="btn btn-add" onclick="closeModal()">Back to Menu</button>
+        </div>
+    </div>
+
+    <script>
+        // --- JAVASCRIPT LOGIC ---
+        
+        const burgers = [
+            { id: 1, name: "The Big Beefy", price: 12.50, img: "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=600" },
+            { id: 2, name: "Triple Cheese Melt", price: 14.99, img: "https://images.unsplash.com/photo-1550547660-d9450f859349?w=600" },
+            { id: 3, name: "Spicy Zinger Burger", price: 10.25, img: "https://images.unsplash.com/photo-1610440042657-612c34d95e9f?w=600" },
+            { id: 4, name: "Bacon BBQ Blast", price: 13.40, img: "https://images.unsplash.com/photo-1553979459-d2229ba7433b?w=600" },
+            { id: 5, name: "Avocado Veggie", price: 11.00, img: "https://images.unsplash.com/photo-1520072959219-c595dc870360?w=600" },
+            { id: 6, name: "Crispy Fish Fillet", price: 9.99, img: "https://images.unsplash.com/photo-1512152272829-e3139592d56f?w=600" }
+        ];
+
+        let cart = [];
+        let currentUser = { name: "", phone: "" };
+
+        // 1. Enter App
+        function startApp() {
+            const name = document.getElementById('name-input').value;
+            const phone = document.getElementById('phone-input').value;
+
+            if(name.trim() === "" || phone.trim() === "") {
+                alert("Please enter your name and phone number to continue!");
+                return;
+            }
+
+            currentUser.name = name;
+            currentUser.phone = phone;
+
+            document.getElementById('login-screen').style.display = 'none';
+            document.getElementById('shop-content').style.display = 'block';
+            renderMenu();
+        }
+
+        // 2. Display Menu
+        function renderMenu() {
+            const menuContainer = document.getElementById('menu-container');
+            menuContainer.innerHTML = burgers.map(burger => `
+                <div class="burger-card">
+                    <img src="${burger.img}" alt="${burger.name}">
+                    <div class="card-details">
+                        <h3>${burger.name}</h3>
+                        <span class="price-label">$${burger.price.toFixed(2)}</span>
+                        <button class="btn btn-add" onclick="addToCart(${burger.id})">Add to Cart</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // 3. Cart Functions
+        function addToCart(id) {
+            const item = burgers.find(b => b.id === id);
+            cart.push(item);
+            updateCartUI();
+        }
+
+        function removeFromCart(index) {
+            cart.splice(index, 1);
+            updateCartUI();
+        }
+
+        function updateCartUI() {
+            const cartList = document.getElementById('cart-list');
+            const badge = document.getElementById('count-badge');
+            const totalElement = document.getElementById('total-price');
+
+            badge.innerText = cart.length;
+
+            if(cart.length === 0) {
+                cartList.innerHTML = `<p style="color: #999;">Your cart is empty.</p>`;
+                totalElement.innerText = "$0.00";
+                return;
+            }
+
+            cartList.innerHTML = cart.map((item, index) => `
+                <div class="cart-item">
+                    <div>
+                        <strong>${item.name}</strong><br>
+                        <small>$${item.price.toFixed(2)}</small>
+                    </div>
+                    <span class="remove-link" onclick="removeFromCart(${index})">Remove</span>
+                </div>
+            `).join('');
+
+            const total = cart.reduce((sum, item) => sum + item.price, 0);
+            totalElement.innerText = `$${total.toFixed(2)}`;
+        }
+
+        function toggleCart() {
+            document.getElementById('cart-sidebar').classList.toggle('open');
+        }
+
+        // 4. Checkout
+        function checkout() {
+            if(cart.length === 0) {
+                alert("Add some burgers to your cart first!");
+                return;
+            }
+
+            const total = document.getElementById('total-price').innerText;
+            
+            document.getElementById('conf-details').innerHTML = `
+                Hey <strong>${currentUser.name}</strong>, your order for <strong>${total}</strong> has been received!<br>
+                We are preparing your meal. We'll contact you at <strong>${currentUser.phone}</strong> when it's out for delivery.
+            `;
+
+            document.getElementById('order-modal').style.display = 'flex';
+            
+            // Reset
+            cart = [];
+            updateCartUI();
+            toggleCart();
+        }
+
+        function closeModal() {
+            document.getElementById('order-modal').style.display = 'none';
+        }
+    </script>
+</body>
+</html>
